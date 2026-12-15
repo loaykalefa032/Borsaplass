@@ -1,0 +1,2323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BorsaPulse — منصة تحليل الأسهم</title>
+  <meta name="description" content="Bilingual Arabic/English installable PWA stock market analyzer in warm ivory & gold theme with welcome screen, BorsaPulse account sign-in, persistent portfolio, AI estimator, and smart auto-trade simulation." />
+  <meta name="theme-color" content="#b8860b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BorsaPulse" />
+  <link id="dynamicManifest" rel="manifest" href="" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fdfaf3;
+      --bg-warm: #f7f0df;
+      --surface: #ffffff;
+      --card: #fffdf8;
+      --input: #faf5e8;
+      --border: rgba(180, 138, 46, 0.22);
+      --border-strong: rgba(180, 138, 46, 0.42);
+      --gold: #b8860b;
+      --gold-bright: #d4a017;
+      --gold-soft: rgba(212, 160, 23, 0.13);
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.11);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.12);
+      --rose: #be123c;
+      --rose-soft: rgba(190, 18, 60, 0.11);
+      --text: #1e1b16;
+      --muted: #575045;
+      --dim: #7c7365;
+      --radius: 20px;
+      --shadow: 0 14px 36px rgba(138, 102, 24, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 0%, rgba(212, 160, 23, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 10%, rgba(245, 222, 179, 0.35), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Cairo", "Inter", sans-serif;
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+
+    body[lang="en"] { font-family: "Inter", "Cairo", sans-serif; }
+    select, input, button { font-family: inherit; }
+
+    /* ================= FULL-SCREEN WELCOME VIEW ================= */
+    .welcome-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 24px;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(212, 160, 23, 0.18), transparent 55%),
+        linear-gradient(180deg, #fffdf9 0%, #f6eedc 100%);
+    }
+
+    .welcome-screen.hidden { display: none; }
+
+    .welcome-top {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .welcome-center {
+      max-width: 780px;
+      margin: auto;
+      text-align: center;
+      padding: 32px 16px;
+    }
+
+    .welcome-badge {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+
+    .welcome-center h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.3rem);
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.25;
+      margin-bottom: 16px;
+    }
+
+    .welcome-center h1 span { color: var(--gold); }
+
+    .welcome-center p {
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      color: var(--muted);
+      margin-bottom: 32px;
+      max-width: 640px;
+      margin-inline: auto;
+    }
+
+    .welcome-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .enter-btn {
+      background: linear-gradient(135deg, #d4a017, #b8860b);
+      color: #ffffff;
+      border: none;
+      border-radius: 16px;
+      padding: 18px 42px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 14px 30px rgba(184, 134, 11, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .enter-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 36px rgba(184, 134, 11, 0.36);
+    }
+
+    .welcome-footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--dim);
+    }
+
+    /* ================= MAIN PLATFORM VIEW ================= */
+    .main-app {
+      display: none;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+    }
+
+    .main-app.visible { display: block; }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 26px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #e5b93b, #b8860b);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.25rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h2 { font-size: 1.35rem; font-weight: 900; }
+    .brand p { font-size: 0.9rem; color: var(--muted); }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control-select, .control-input, .lang-btn, .nav-jump-btn, .auth-top-btn, .install-app-btn {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    select.control-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b8860b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      padding-inline-end: 34px;
+      cursor: pointer;
+    }
+
+    body[dir="ltr"] select.control-select { background-position: right 12px center; }
+
+    .lang-btn, .nav-jump-btn {
+      cursor: pointer;
+      border-color: var(--border-strong);
+      color: var(--gold);
+      background: var(--surface);
+    }
+
+    .lang-btn:hover, .nav-jump-btn:hover { background: var(--gold-soft); }
+
+    .install-app-btn {
+      cursor: pointer;
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(21, 128, 61, 0.35);
+      font-weight: 800;
+    }
+
+    .install-app-btn:hover { background: rgba(21, 128, 61, 0.18); }
+
+    .auth-top-btn {
+      cursor: pointer;
+      background: linear-gradient(135deg, #d4a017, #b8860b);
+      color: #ffffff;
+      border: none;
+      font-weight: 800;
+    }
+
+    .custom-rate-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .custom-rate-bar.active { display: flex; }
+    .custom-rate-bar input { width: 95px; padding: 6px 8px; font-size: 0.88rem; }
+
+    /* ================= MODALS (SIGN-IN & INSTALL GUIDE) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 27, 22, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(30, 27, 22, 0.22);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 { font-size: 1.25rem; font-weight: 900; }
+
+    .close-modal-btn {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .mode-tab {
+      background: var(--input);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-tab.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .modal-field { margin-bottom: 14px; }
+    .modal-field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .modal-field input { width: 100%; }
+
+    .pass-hint {
+      font-size: 0.82rem;
+      color: var(--gold);
+      background: var(--gold-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .modal-error {
+      font-size: 0.85rem;
+      color: var(--rose);
+      font-weight: 800;
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+
+    .install-steps-list {
+      padding-inline-start: 20px;
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Filters Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) { .filters-grid { grid-template-columns: 1fr; } }
+
+    .field label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field .control-select { width: 100%; }
+
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .pill {
+      background: var(--input);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill:hover, .pill.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    /* Large Quarter-Width Stock Cards */
+    .section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .section-heading h3 { font-size: 1.45rem; font-weight: 900; color: var(--text); }
+    .section-heading span { font-size: 0.92rem; color: var(--muted); }
+
+    .stocks-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 38px;
+    }
+
+    @media (max-width: 1200px) { .stocks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .stocks-grid { grid-template-columns: 1fr; } }
+
+    .stock-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stock-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold-bright);
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ticker {
+      font-size: 0.95rem;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      letter-spacing: 0.4px;
+    }
+
+    .pop-badge {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .pop-famous { background: #fef3c7; color: #92400e; }
+    .pop-hidden { background: #f1f5f9; color: #475569; }
+
+    .stock-name { font-size: 1.3rem; font-weight: 900; color: var(--text); line-height: 1.35; }
+    .stock-sector { font-size: 0.88rem; color: var(--muted); margin-top: 3px; }
+
+    .price-panel {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .current-price { font-size: 1.55rem; font-weight: 900; color: var(--text); }
+    .target-price { font-size: 0.92rem; color: var(--green); font-weight: 800; margin-top: 2px; }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .meter {
+      height: 10px;
+      background: var(--bg-warm);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 7px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d4a017, #15803d);
+    }
+
+    .reason { font-size: 0.9rem; color: var(--muted); line-height: 1.55; }
+
+    .buy-btn {
+      width: 100%;
+      background: var(--surface);
+      color: var(--gold);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .buy-btn:hover { background: var(--gold-soft); }
+
+    /* AI Estimator Section */
+    .ai-box {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 34px;
+    }
+
+    .ai-box h3 { font-size: 1.3rem; font-weight: 900; margin-bottom: 6px; }
+    .ai-box p { font-size: 0.95rem; color: var(--muted); margin-bottom: 16px; }
+
+    .inline-form { display: flex; flex-wrap: wrap; gap: 10px; }
+    .inline-form input, .inline-form select { flex: 1 1 170px; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #d4a017, #b8860b);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ai-result {
+      display: none;
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .ai-result.visible { display: block; }
+
+    .ai-result-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .direction-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .dir-up { background: var(--green-soft); color: var(--green); }
+    .dir-mid { background: var(--amber-soft); color: var(--amber); }
+    .dir-down { background: var(--rose-soft); color: var(--rose); }
+
+    .ai-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 680px) { .ai-metrics { grid-template-columns: 1fr; } }
+
+    .ai-stat {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .ai-stat span { display: block; font-size: 0.82rem; color: var(--muted); }
+    .ai-stat strong { font-size: 1.2rem; font-weight: 900; }
+
+    /* Lower Section: Budget Calculator & Wallet */
+    .lower-tools {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 980px) { .lower-tools { grid-template-columns: 1fr; } }
+
+    .tool-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .tool-box h3 { font-size: 1.2rem; font-weight: 900; margin-bottom: 6px; }
+    .tool-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 14px; }
+
+    .calc-output {
+      background: var(--bg-warm);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      margin-top: 12px;
+    }
+
+    .wallet-balance {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-warm);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .account-pill {
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      color: var(--muted);
+    }
+
+    .wallet-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn-secondary {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+    .btn-secondary.active-mode {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
+    .sell-btn {
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .sell-btn:hover { background: rgba(212, 160, 23, 0.24); }
+
+    .bank-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    .positions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .position-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pos-title { font-size: 1rem; font-weight: 900; }
+    .pos-meta { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+
+    .pos-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pos-value { font-size: 1.05rem; font-weight: 900; }
+
+    .green-txt { color: var(--green); }
+    .gold-txt { color: var(--gold); }
+    .amber-txt { color: var(--amber); }
+    .rose-txt { color: var(--rose); }
+
+    .status-msg {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 12px;
+      min-height: 22px;
+    }
+
+    .disclaimer {
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body lang="ar" dir="rtl">
+
+  <!-- FULL-SCREEN WELCOME PAGE -->
+  <section class="welcome-screen" id="welcomeScreen">
+    <div class="welcome-top">
+      <div class="brand">
+        <div class="logo">BP</div>
+        <div><strong style="font-size: 1.15rem;">BorsaPulse</strong></div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <button type="button" id="welcomeInstallBtn" class="install-app-btn">تثبيت التطبيق ⬇</button>
+        <button type="button" id="welcomeSignInBtn" class="auth-top-btn">Sign In / تسجيل الدخول</button>
+        <button type="button" id="welcomeLangBtn" class="lang-btn">English</button>
+      </div>
+    </div>
+
+    <div class="welcome-center">
+      <span class="welcome-badge" id="welcomeBadge">منصة متابعة وتحليل الأسهم • قابلة للتثبيت كتطبيق</span>
+      <h1 id="welcomeHeading">مرحباً بك في <span>BorsaPulse</span></h1>
+      <p id="welcomeDesc">
+        استكشف أشهر الأسهم العالمية والأسماء الصاعدة غير المشهورة، قارن الأسعار بعملتك، واحفظ محفظتك بحسابك الخاص في BorsaPulse، أو ثبّت المنصة كتطبيق على جهازك.
+      </p>
+      <div class="welcome-actions">
+        <button type="button" id="enterAppBtn" class="enter-btn">متابعة الدخول للمنصة</button>
+      </div>
+    </div>
+
+    <div class="welcome-footer" id="welcomeFooter">
+      واجهة ثنائية اللغة (عربي / English) • تطبيق ويب تقدمي (PWA) وحفظ محلي للمحفظة
+    </div>
+  </section>
+
+  <!-- MAIN PLATFORM PAGE -->
+  <main class="main-app" id="mainApp">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">BP</div>
+        <div>
+          <h2 id="appTitle">BorsaPulse — لوحة الأسهم</h2>
+          <p id="appSub">تصفّح الأسهم الشهيرة وغير الشهيرة، وقارن الأسعار بعملتك</p>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <select id="currencySelect" class="control-select" aria-label="Currency">
+          <option value="USD">USD — دولار أمريكي ($)</option>
+          <option value="SAR">SAR — ريال سعودي</option>
+          <option value="EGP">EGP — جنيه مصري</option>
+          <option value="AED">AED — درهم إماراتي</option>
+          <option value="EUR">EUR — يورو (€)</option>
+          <option value="GBP">GBP — جنيه إسترليني (£)</option>
+          <option value="KWD">KWD — دينار كويتي</option>
+          <option value="CUSTOM">CUSTOM — عملة مخصصة</option>
+        </select>
+
+        <div class="custom-rate-bar" id="customRateBar">
+          <span id="customCodeLbl">الرمز:</span>
+          <input type="text" id="customSymbol" class="control-input" value="TRY" maxlength="6" />
+          <span id="customRateLbl">مقابل 1$:</span>
+          <input type="number" id="customRate" class="control-input" value="35.0" step="any" min="0.0001" />
+        </div>
+
+        <button type="button" id="topInstallBtn" class="install-app-btn">تثبيت التطبيق ⬇</button>
+        <button type="button" id="signInTopBtn" class="auth-top-btn">Sign In / تسجيل الدخول</button>
+        <button type="button" id="jumpToolsBtn" class="nav-jump-btn">الحاسبة والمحفظة ↓</button>
+        <button type="button" id="langBtn" class="lang-btn">English</button>
+      </div>
+    </header>
+
+    <!-- Filter Panel -->
+    <section class="panel">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="fameFilter" id="fameLbl">الشهرة</label>
+          <select id="fameFilter" class="control-select">
+            <option value="all" id="fameAll">الكل (مشهور وغير مشهور)</option>
+            <option value="famous" id="fameFamous">أسماء مشهورة فقط</option>
+            <option value="hidden" id="fameHidden">أسماء غير مشهورة (Hidden Gems)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sectorFilter" id="sectorLbl">القطاع</label>
+          <select id="sectorFilter" class="control-select">
+            <option value="all" id="secAll">كل القطاعات</option>
+            <option value="tech" id="secTech">التكنولوجيا والذكاء الاصطناعي</option>
+            <option value="energy" id="secEnergy">الطاقة والكهرباء</option>
+            <option value="health" id="secHealth">الصحة والتقنية الحيوية</option>
+            <option value="industrial" id="secInd">الصناعة والمعادن</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sortSelect" id="sortLbl">الترتيب حسب</label>
+          <select id="sortSelect" class="control-select">
+            <option value="upside" id="sortUpside">الأعلى احتمالية صعود</option>
+            <option value="cheapest" id="sortCheapest">الأرخص سعراً (من الأقل للأعلى)</option>
+            <option value="highest" id="sortHighest">الأعلى سعراً (من الأعلى للأقل)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="quick-pills">
+        <button type="button" class="pill active" data-preset="all" id="pillAll">جميع الأسهم</button>
+        <button type="button" class="pill" data-preset="famous-upside" id="pillFamousUp">مشهورة مرشحة للصعود</button>
+        <button type="button" class="pill" data-preset="hidden-upside" id="pillHiddenUp">غير مشهورة مرشحة للصعود</button>
+        <button type="button" class="pill" data-preset="cheapest" id="pillCheap">الأرخص سعراً</button>
+        <button type="button" class="pill" data-preset="highest" id="pillHigh">الأعلى سعراً</button>
+      </div>
+    </section>
+
+    <div class="section-heading">
+      <h3 id="gridTitle">الأسهم المتاحة للتحليل</h3>
+      <span id="gridSub">بطاقات كبيرة توضح السعر الحالي، الهدف التقديري، ومؤشر الزخم</span>
+    </div>
+
+    <div class="status-msg" id="actionStatus"></div>
+
+    <!-- Large Quarter-Width Stock Cards -->
+    <section class="stocks-grid" id="stocksGrid"></section>
+
+    <!-- AI Custom Stock Estimator -->
+    <section class="ai-box" id="aiLookupBox">
+      <h3 id="aiTitle">مساعد AI التقديري لأي سهم تكتبه</h3>
+      <p id="aiSub">اكتب اسم أو رمز أي سهم (مثل TSLA أو AMD أو أرامكو) ليعرض لك تقديراً استرشادياً هل يميل للصعود أم للتراجع</p>
+
+      <form class="inline-form" id="aiForm">
+        <input type="text" id="aiStockInput" class="control-input" placeholder="اكتب اسم السهم أو رمزه هنا..." required />
+        <button type="submit" class="btn-gold" id="aiSubmitBtn">تحليل تقديري</button>
+      </form>
+
+      <div class="ai-result" id="aiResult">
+        <div class="ai-result-top">
+          <div>
+            <strong id="aiOutTitle" style="font-size: 1.15rem;">—</strong>
+            <div id="aiOutSource" style="font-size: 0.84rem; color: var(--muted);">—</div>
+          </div>
+          <span class="direction-pill dir-up" id="aiOutDirection">—</span>
+        </div>
+
+        <div class="ai-metrics">
+          <div class="ai-stat">
+            <span id="aiLblProb">نسبة الصعود التقديرية</span>
+            <strong class="green-txt" id="aiOutProb">—</strong>
+          </div>
+          <div class="ai-stat">
+            <span id="aiLblEstPrice">السعر المرجعي التقديري</span>
+            <strong class="gold-txt" id="aiOutPrice">—</strong>
+          </div>
+          <div class="ai-stat">
+            <span id="aiLblTarget">الهدف التقديري</span>
+            <strong class="green-txt" id="aiOutTarget">—</strong>
+          </div>
+        </div>
+
+        <div class="reason" id="aiOutNote">—</div>
+      </div>
+    </section>
+
+    <!-- Lower Section: Share Quantity Calculator & Wallet -->
+    <section class="lower-tools" id="lowerToolsSection">
+      <div class="tool-box">
+        <h3 id="qtyTitle">حاسبة عدد الأسهم حسب المبلغ</h3>
+        <p class="tool-sub" id="qtySub">أدخل المبلغ الذي تريده واختر سهماً ليبدأ الحساب من الصفر</p>
+
+        <div class="inline-form">
+          <input type="number" id="budgetInput" class="control-input" min="0" step="any" placeholder="أدخل المبلغ هنا..." value="" />
+          <select id="calcStockSelect" class="control-select"></select>
+        </div>
+
+        <div class="calc-output" id="qtyResultBox">—</div>
+      </div>
+
+      <div class="tool-box">
+        <h3 id="walletTitle">المحفظة وحركة الأسهم المشتراة</h3>
+        <p class="tool-sub" id="walletSub">يبدأ الرصيد من الصفر؛ سجّل دخولك لحفظ رصيدك بعد إغلاق كروم أو أودع عبر البنك</p>
+
+        <div class="wallet-balance">
+          <div>
+            <span id="balanceLbl" style="font-size: 0.88rem; color: var(--muted); display: block;">رصيد المحفظة النقدي:</span>
+            <strong class="green-txt" id="demoBalanceVal" style="font-size: 1.25rem;">—</strong>
+          </div>
+          <span class="account-pill" id="activeAccountBadge">حساب زائر (غير محفوظ)</span>
+        </div>
+
+        <form class="inline-form" id="bankDepositForm">
+          <input type="text" id="bankNameInput" class="control-input" placeholder="اكتب اسم البنك (مثال: الراجحي / الأهلي)..." />
+          <input type="number" id="depositAmountInput" class="control-input" min="0.01" step="any" placeholder="مبلغ الإيداع..." />
+          <button type="submit" class="btn-gold" id="depositBtn">إيداع عبر البنك</button>
+        </form>
+
+        <div class="bank-note" id="bankSecurityNote">
+          ملاحظة أمان: يتم توجيه عملية التحويل إلى بوابة البنك ليُدخل المستخدم بياناته مباشرة في بنكه ويرسل البنك تأكيد الإيداع للموقع؛ ولا يطلب الموقع أو يخزّن بياناتك البنكية الحساسة.
+        </div>
+
+        <div class="wallet-actions-row">
+          <button type="button" class="btn-secondary" id="autoTradeBtn">تداول نيابة عني (محاكاة ذكية)</button>
+          <button type="button" class="sell-btn" id="sellAllBtn">بيع كل الأسهم للمحفظة</button>
+        </div>
+
+        <div class="positions-list" id="positionsList"></div>
+      </div>
+    </section>
+
+    <div class="disclaimer" id="disclaimerBox">
+      تنويه مهم: هذا الموقع أداة تعليمية وتحليلية وتجريبية فقط ولا يمثل وسيطاً مالياً مرخصاً أو توصية استثمارية. حفظ الحساب في هذه النسخة يتم محلياً في متصفحك، ومحاكاة التداول استرشادية وليست نصيحة استثمارية.
+    </div>
+  </main>
+
+  <!-- SIGN IN / REGISTER MODAL -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="authModalTitle">حساب BorsaPulse</h3>
+        <button type="button" class="close-modal-btn" id="closeAuthModal">✕</button>
+      </div>
+
+      <div class="mode-tabs">
+        <button type="button" class="mode-tab active" id="tabRegister">إنشاء كلمة سر لـ BorsaPulse</button>
+        <button type="button" class="mode-tab" id="tabLogin">دخول بحساب محفوظ</button>
+      </div>
+
+      <div class="pass-hint" id="passHintBox">
+        مهم: أنشئ كلمة مرور جديدة خاصة بحسابك في BorsaPulse فقط (لا تكتب كلمة مرور إيميلك الحقيقي)، وسيتم حفظ محفظتك ورصيدك تحت هذا الإيميل.
+      </div>
+
+      <form id="authForm">
+        <div class="modal-field">
+          <label for="authEmail" id="authEmailLbl">البريد الإلكتروني</label>
+          <input type="email" id="authEmail" class="control-input" placeholder="name@example.com" required />
+        </div>
+
+        <div class="modal-field">
+          <label for="authPassword" id="authPassLbl">كلمة مرور خاصة بـ BorsaPulse</label>
+          <input type="password" id="authPassword" class="control-input" placeholder="••••••" minlength="4" required />
+        </div>
+
+        <div class="modal-error" id="authError"></div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="submit" class="btn-gold" style="flex: 1;" id="authSubmitBtn">حفظ والدخول</button>
+          <button type="button" class="btn-secondary" id="logoutBtn" style="display: none;">خروج من الحساب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL HELP MODAL -->
+  <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="installModalTitle">تثبيت BorsaPulse كتطبيق</h3>
+        <button type="button" class="close-modal-btn" id="closeInstallModal">✕</button>
+      </div>
+      <div class="pass-hint" id="installHintText">
+        يعمل التثبيت التلقائي بنقرة واحدة عند فتح الموقع عبر رابط HTTPS (مثل GitHub Pages أو Netlify) أو عبر Chrome.
+      </div>
+      <ol class="install-steps-list" id="installStepsList">
+        <li>افتح الموقع في متصفح <strong>Google Chrome</strong> أو <strong>Edge</strong>.</li>
+        <li>اضغط على قائمة المتصفح (النقاط الثلاث في الأعلى) ثم اختر <strong>Cast, save, and share &gt; Install page as app...</strong> (أو <strong>إضافة إلى الشاشة الرئيسية</strong> على الجوال).</li>
+        <li>أكّد اسم التطبيق <strong>BorsaPulse</strong> ليظهر كبرنامج مستقل على جهازك.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    // ================= EMBEDDED PWA (ICON + MANIFEST + SERVICE WORKER) =================
+    (function setupEmbeddedPWA() {
+      const iconSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#e5b93b"/>
+              <stop offset="100%" stop-color="#b8860b"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#g)"/>
+          <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle"
+                fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="210">BP</text>
+        </svg>
+      `.trim();
+
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+      const appleIconEl = document.getElementById("appleTouchIcon");
+      if (appleIconEl) appleIconEl.href = iconUrl;
+
+      const manifestObj = {
+        name: "BorsaPulse — منصة تحليل الأسهم",
+        short_name: "BorsaPulse",
+        start_url: location.href,
+        display: "standalone",
+        background_color: "#fdfaf3",
+        theme_color: "#b8860b",
+        dir: "rtl",
+        lang: "ar",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+
+      try {
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById("dynamicManifest");
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch {}
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+        const swCode = `
+          const CACHE_NAME = "borsapulse-single-v1";
+          self.addEventListener("install", (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            event.respondWith(
+              fetch(event.request)
+                .then((res) => {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                  return res;
+                })
+                .catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch {}
+      }
+    })();
+
+    // ================= APP DATA & LOGIC =================
+    const STORAGE_KEY = "borsapulse_accounts_v1";
+    const SESSION_KEY = "borsapulse_active_email_v1";
+
+    const RATES_FROM_USD = {
+      USD: { rate: 1, symbol: "USD" },
+      SAR: { rate: 3.75, symbol: "SAR" },
+      EGP: { rate: 50.2, symbol: "EGP" },
+      AED: { rate: 3.6725, symbol: "AED" },
+      EUR: { rate: 0.92, symbol: "EUR" },
+      GBP: { rate: 0.79, symbol: "GBP" },
+      KWD: { rate: 0.307, symbol: "KWD" }
+    };
+
+    const STOCKS = [
+      {
+        ticker: "NVDA",
+        nameAr: "إنفيديا (NVIDIA)",
+        nameEn: "NVIDIA Corp.",
+        fame: "famous",
+        sector: "tech",
+        sectorAr: "التكنولوجيا والذكاء الاصطناعي",
+        sectorEn: "Tech & AI",
+        priceUsd: 138.5,
+        targetUsd: 168.0,
+        upsideScore: 86,
+        reasonAr: "طلب قوي على مراكز بيانات الذكاء الاصطناعي ونمو مستمر في هوامش الربح.",
+        reasonEn: "Strong AI data-center demand and solid margin expansion."
+      },
+      {
+        ticker: "RXRX",
+        nameAr: "ريكيرشن للأدوية (Recursion)",
+        nameEn: "Recursion Pharmaceuticals",
+        fame: "hidden",
+        sector: "health",
+        sectorAr: "الصحة والتقنية الحيوية",
+        sectorEn: "Healthcare & Biotech",
+        priceUsd: 7.4,
+        targetUsd: 9.5,
+        upsideScore: 74,
+        reasonAr: "من أرخص الأسهم في القائمة في مجال اكتشاف الأدوية بالذكاء الاصطناعي مع مخاطرة بحثية.",
+        reasonEn: "Among the lowest-priced names in AI-driven drug discovery with biotech risk."
+      },
+      {
+        ticker: "PLTR",
+        nameAr: "بالانتير (Palantir)",
+        nameEn: "Palantir Technologies",
+        fame: "famous",
+        sector: "tech",
+        sectorAr: "التكنولوجيا والذكاء الاصطناعي",
+        sectorEn: "Tech & AI",
+        priceUsd: 64.2,
+        targetUsd: 78.5,
+        upsideScore: 84,
+        reasonAr: "زخم ملحوظ في عقود الشركات والبرمجيات التحليلية مع تحسن التدفقات النقدية.",
+        reasonEn: "Strong commercial momentum and improving free cash flow."
+      },
+      {
+        ticker: "VRT",
+        nameAr: "فيرتيف القابضة (Vertiv)",
+        nameEn: "Vertiv Holdings",
+        fame: "hidden",
+        sector: "energy",
+        sectorAr: "الطاقة والكهرباء",
+        sectorEn: "Power & Energy",
+        priceUsd: 112.4,
+        targetUsd: 139.0,
+        upsideScore: 85,
+        reasonAr: "اسم أقل شهرة للمبتدئين لكنه يستفيد مباشرة من أنظمة تبريد وطاقة مراكز البيانات.",
+        reasonEn: "Less mainstream name benefiting directly from data-center power and cooling."
+      },
+      {
+        ticker: "MSFT",
+        nameAr: "مايكروسوفت (Microsoft)",
+        nameEn: "Microsoft Corp.",
+        fame: "famous",
+        sector: "tech",
+        sectorAr: "التكنولوجيا والذكاء الاصطناعي",
+        sectorEn: "Tech & AI",
+        priceUsd: 428.0,
+        targetUsd: 492.0,
+        upsideScore: 81,
+        reasonAr: "إيرادات سحابية متكررة وتوسع واضح في أدوات الذكاء الاصطناعي المؤسسية.",
+        reasonEn: "Recurring cloud revenue and steady enterprise AI adoption."
+      },
+      {
+        ticker: "SOUN",
+        nameAr: "ساوند هاوند (SoundHound AI)",
+        nameEn: "SoundHound AI",
+        fame: "hidden",
+        sector: "tech",
+        sectorAr: "التكنولوجيا والذكاء الاصطناعي",
+        sectorEn: "Tech & AI",
+        priceUsd: 8.9,
+        targetUsd: 11.4,
+        upsideScore: 77,
+        reasonAr: "سعر منخفض وتذبذب أعلى؛ يركز على الذكاء الصوتي لكن مخاطرته أعلى من الأسهم القيادية.",
+        reasonEn: "Low share price and higher volatility in voice AI with elevated risk."
+      },
+      {
+        ticker: "MP",
+        nameAr: "إم بي ماتيريالز (MP Materials)",
+        nameEn: "MP Materials Corp.",
+        fame: "hidden",
+        sector: "industrial",
+        sectorAr: "الصناعة والمعادن",
+        sectorEn: "Industrial & Metals",
+        priceUsd: 18.6,
+        targetUsd: 23.2,
+        upsideScore: 79,
+        reasonAr: "سهم متوسط/منخفض السعر في قطاع العناصر الأرضية النادرة المرتبطة بالصناعات الحديثة.",
+        reasonEn: "Lower-priced rare-earth producer tied to modern industrial supply chains."
+      },
+      {
+        ticker: "F",
+        nameAr: "فورد موتور (Ford)",
+        nameEn: "Ford Motor Co.",
+        fame: "famous",
+        sector: "industrial",
+        sectorAr: "الصناعة والمعادن",
+        sectorEn: "Industrial & Metals",
+        priceUsd: 10.8,
+        targetUsd: 12.6,
+        upsideScore: 68,
+        reasonAr: "سعر منخفض نسبياً مقارنة بالشركات الكبرى مع تركيز على كفاءة التكاليف.",
+        reasonEn: "Low unit price compared to mega-caps with cost-efficiency focus."
+      }
+    ];
+
+    const TEXT = {
+      ar: {
+        welcomeBadge: "منصة متابعة وتحليل الأسهم • قابلة للتثبيت كتطبيق",
+        welcomeHeading: "مرحباً بك في <span>BorsaPulse</span>",
+        welcomeDesc: "استكشف أشهر الأسهم العالمية والأسماء الصاعدة غير المشهورة، قارن الأسعار بعملتك، واحفظ محفظتك بحسابك الخاص في BorsaPulse، أو ثبّت المنصة كتطبيق على جهازك.",
+        enterBtn: "متابعة الدخول للمنصة",
+        welcomeFooter: "واجهة ثنائية اللغة (عربي / English) • تطبيق ويب تقدمي (PWA) وحفظ محلي للمحفظة",
+        installBtn: "تثبيت التطبيق ⬇",
+        installedBtn: "تم التثبيت ✓",
+        authBtn: "Sign In / تسجيل الدخول",
+        langBtn: "English",
+        appTitle: "BorsaPulse — لوحة الأسهم",
+        appSub: "تصفّح الأسهم الشهيرة وغير الشهيرة، وقارن الأسعار بعملتك",
+        jumpToolsBtn: "الحاسبة والمحفظة ↓",
+        customCodeLbl: "الرمز:",
+        customRateLbl: "مقابل 1$:",
+        fameLbl: "الشهرة",
+        fameAll: "الكل (مشهور وغير مشهور)",
+        fameFamous: "أسماء مشهورة فقط",
+        fameHidden: "أسماء غير مشهورة (Hidden Gems)",
+        sectorLbl: "القطاع",
+        secAll: "كل القطاعات",
+        secTech: "التكنولوجيا والذكاء الاصطناعي",
+        secEnergy: "الطاقة والكهرباء",
+        secHealth: "الصحة والتقنية الحيوية",
+        secInd: "الصناعة والمعادن",
+        sortLbl: "الترتيب حسب",
+        sortUpside: "الأعلى احتمالية صعود",
+        sortCheapest: "الأرخص سعراً (من الأقل للأعلى)",
+        sortHighest: "الأعلى سعراً (من الأعلى للأقل)",
+        pillAll: "جميع الأسهم",
+        pillFamousUp: "مشهورة مرشحة للصعود",
+        pillHiddenUp: "غير مشهورة مرشحة للصعود",
+        pillCheap: "الأرخص سعراً",
+        pillHigh: "الأعلى سعراً",
+        gridTitle: "الأسهم المتاحة للتحليل",
+        gridSub: "بطاقات كبيرة توضح السعر الحالي، الهدف التقديري، ومؤشر الزخم",
+        famousBadge: "مشهور",
+        hiddenBadge: "غير مشهور",
+        scoreLbl: "مؤشر احتمالية الصعود",
+        targetLbl: "هدف تقديري:",
+        buyBtn: "شراء سهم للمحفظة",
+        aiTitle: "مساعد AI التقديري لأي سهم تكتبه",
+        aiSub: "اكتب اسم أو رمز أي سهم (مثل TSLA أو AMD أو أرامكو) ليعرض لك تقديراً استرشادياً هل يميل للصعود أم للتراجع",
+        aiPlaceholder: "اكتب اسم السهم أو رمزه هنا...",
+        aiBtn: "تحليل تقديري",
+        aiLblProb: "نسبة الصعود التقديرية",
+        aiLblEstPrice: "السعر المرجعي التقديري",
+        aiLblTarget: "الهدف التقديري",
+        dirUp: "يميل للصعود تقديرياً",
+        dirMid: "حركة متوازنة / متذبذبة",
+        dirDown: "ضغط أو تراجع تقديري",
+        fromCatalog: "بيانات مرجعية من القائمة الأساسية",
+        fromEstimator: "تقدير استرشادي محاكى لرمز غير مسجل في القائمة الأساسية (ليس سعراً لحظياً)",
+        qtyTitle: "حاسبة عدد الأسهم حسب المبلغ",
+        qtySub: "أدخل المبلغ الذي تريده واختر سهماً ليبدأ الحساب من الصفر",
+        budgetPh: "أدخل المبلغ هنا (0 افتراضياً)...",
+        zeroBudgetText: "المبلغ الحالي <strong>0</strong> • يمكنك شراء <strong>0</strong> سهم؛ اكتب مبلغاً لبدء الحساب.",
+        walletTitle: "المحفظة وحركة الأسهم المشتراة",
+        walletSub: "يبدأ الرصيد من الصفر؛ سجّل دخولك لحفظ رصيدك بعد إغلاق كروم أو أودع عبر البنك",
+        balanceLbl: "رصيد المحفظة النقدي:",
+        guestBadge: "حساب زائر (سجّل الدخول للحفظ)",
+        signedInBadge: "محفوظ لحساب: {email}",
+        bankPh: "اكتب اسم البنك (مثال: الراجحي / الأهلي)...",
+        depositAmtPh: "مبلغ الإيداع...",
+        depositBtn: "إيداع عبر البنك",
+        bankNote: "ملاحظة أمان: يتم توجيه عملية التحويل إلى بوابة البنك ليُدخل المستخدم بياناته مباشرة في بنكه ويرسل البنك تأكيد الإيداع للموقع؛ ولا يطلب الموقع أو يخزّن بياناتك البنكية الحساسة.",
+        autoTradeBtn: "تداول نيابة عني (محاكاة ذكية)",
+        autoTradeActiveBtn: "إيقاف التداول الذكي",
+        sellAllBtn: "بيع كل الأسهم للمحفظة",
+        noPositions: "لا توجد أسهم مشتراة حالياً؛ أودع رصيداً عبر البنك أو اضغط «شراء سهم للمحفظة» أو فعّل «تداول نيابة عني».",
+        sharesWord: "سهم",
+        livePriceLbl: "السعر الآن:",
+        entryPriceLbl: "سعر الشراء:",
+        sellBtn: "بيع للمحفظة",
+        pauseBtn: "إيقاف الحركة",
+        resumeBtn: "تشغيل الحركة",
+        modalTitle: "حساب BorsaPulse",
+        tabRegister: "إنشاء كلمة سر لـ BorsaPulse",
+        tabLogin: "دخول بحساب محفوظ",
+        passHint: "مهم: أنشئ كلمة مرور جديدة خاصة بحسابك في BorsaPulse فقط (لا تكتب كلمة مرور إيميلك الحقيقي)، وسيتم حفظ محفظتك ورصيدك تحت هذا الإيميل.",
+        emailLbl: "البريد الإلكتروني",
+        passLbl: "كلمة مرور خاصة بـ BorsaPulse",
+        saveLoginBtn: "حفظ والدخول",
+        loginOnlyBtn: "تسجيل الدخول",
+        logoutBtn: "خروج من الحساب",
+        installModalTitle: "تثبيت BorsaPulse كتطبيق",
+        installHintText: "يعمل التثبيت التلقائي بنقرة واحدة عند فتح الموقع عبر رابط HTTPS (مثل GitHub Pages أو Netlify) أو عبر Chrome.",
+        invalidEmailErr: "اكتب بريداً إلكترونياً صحيحاً وكلمة مرور من 4 أحرف على الأقل.",
+        wrongPassErr: "كلمة مرور BorsaPulse غير صحيحة لهذا البريد الإلكتروني.",
+        notFoundErr: "هذا البريد غير مسجل بعد؛ اختر «إنشاء كلمة سر لـ BorsaPulse» أولاً.",
+        accountSavedMsg: "تم حفظ الدخول لحساب {email}؛ رصيدك ومراكزك محفوظة حتى بعد إغلاق كروم.",
+        loggedOutMsg: "تم تسجيل الخروج من الحساب.",
+        enterBankAndAmtMsg: "اكتب اسم البنك ومبلغاً أكبر من صفر لإتمام الإيداع.",
+        bankDepositedMsg: "تم تحويل تأكيد الإيداع من بنك «{bank}» بقيمة {amt}، ويتزايد الرصيد الآن في محفظتك.",
+        boughtMsg: "تم شراء 1 سهم من {ticker}؛ يبدأ سعره الآن بالتحرك في المحفظة بالأسفل.",
+        lowBalMsg: "رصيد المحفظة النقدي لا يكفي لشراء {ticker}؛ أودع رصيداً عبر البنك أو بع سهماً للمحفظة أولاً.",
+        soldMsg: "تم بيع مركز {ticker} وإرجاع {amt} إلى رصيد المحفظة.",
+        soldAllMsg: "تم بيع كل الأسهم وإرجاع {amt} إلى رصيد المحفظة.",
+        noPositionsToSellMsg: "لا توجد أسهم مفتوحة لبيعها وإرجاعها للمحفظة.",
+        autoTradeOnMsg: "تم تفعيل «التداول نيابة عني»؛ يختار الأسهم ذات الزخم الأعلى ويجني الربح أو يحدّ من التراجع تلقائياً.",
+        autoTradeOffMsg: "تم إيقاف «التداول نيابة عني».",
+        autoTradeNoCashMsg: "لا يوجد رصيد نقدي كافٍ لبدء التداول؛ أودع رصيداً عبر البنك أولاً.",
+        autoBuyLog: "التداول الذكي اشترى 1 سهم من {ticker} (زخم {score}%).",
+        autoSellLog: "التداول الذكي أغلق مركز {ticker} ({pnl}) وأرجع {amt} للمحفظة.",
+        disclaimer: "تنويه مهم: هذا الموقع أداة تعليمية وتحليلية وتجريبية فقط ولا يمثل وسيطاً مالياً مرخصاً أو توصية استثمارية. حفظ الحساب في هذه النسخة يتم محلياً في متصفحك، ومحاكاة التداول استرشادية وليست نصيحة استثمارية."
+      },
+      en: {
+        welcomeBadge: "Stock Market Insights • Installable Web App",
+        welcomeHeading: "Welcome to <span>BorsaPulse</span>",
+        welcomeDesc: "Explore famous global stocks and lesser-known rising names, convert prices into your currency, save your portfolio under your BorsaPulse account, or install it as an app.",
+        enterBtn: "Continue to Platform",
+        welcomeFooter: "Bilingual Interface (Arabic / English) • Installable PWA & Local Persistence",
+        installBtn: "Install App ⬇",
+        installedBtn: "Installed ✓",
+        authBtn: "Sign In",
+        langBtn: "العربية",
+        appTitle: "BorsaPulse — Stock Board",
+        appSub: "Browse famous & lesser-known stocks and compare prices in your currency",
+        jumpToolsBtn: "Calculator & Portfolio ↓",
+        customCodeLbl: "Code:",
+        customRateLbl: "Per $1:",
+        fameLbl: "Popularity",
+        fameAll: "All (Famous & Lesser-Known)",
+        fameFamous: "Famous Names Only",
+        fameHidden: "Lesser-Known (Hidden Gems)",
+        sectorLbl: "Sector",
+        secAll: "All Sectors",
+        secTech: "Tech & AI",
+        secEnergy: "Power & Energy",
+        secHealth: "Healthcare & Biotech",
+        secInd: "Industrial & Metals",
+        sortLbl: "Sort By",
+        sortUpside: "Highest Upside Score",
+        sortCheapest: "Cheapest First (Low to High)",
+        sortHighest: "Highest First (High to Low)",
+        pillAll: "All Stocks",
+        pillFamousUp: "Famous Upside Picks",
+        pillHiddenUp: "Hidden Gems Upside",
+        pillCheap: "Cheapest Prices",
+        pillHigh: "Highest Prices",
+        gridTitle: "Stocks Available for Analysis",
+        gridSub: "Large quarter-width cards showing current price, estimated target, and momentum score",
+        famousBadge: "Famous",
+        hiddenBadge: "Lesser-Known",
+        scoreLbl: "Upside Potential Score",
+        targetLbl: "Est. Target:",
+        buyBtn: "Buy Share to Portfolio",
+        aiTitle: "AI Upside / Pullback Estimator for Any Stock",
+        aiSub: "Type any stock name or ticker (e.g. TSLA, AMD, Aramco) for an estimated directional view",
+        aiPlaceholder: "Type a stock name or ticker here...",
+        aiBtn: "Estimate Outlook",
+        aiLblProb: "Estimated Upside Score",
+        aiLblEstPrice: "Reference Price Est.",
+        aiLblTarget: "Estimated Target",
+        dirUp: "Leans Bullish (Est.)",
+        dirMid: "Balanced / Mixed (Est.)",
+        dirDown: "Pullback Pressure (Est.)",
+        fromCatalog: "Reference data from core watchlist",
+        fromEstimator: "Simulated heuristic estimate for an unlisted symbol (not live market data)",
+        qtyTitle: "Share Quantity Calculator",
+        qtySub: "Enter your budget and pick a stock—starts from zero",
+        budgetPh: "Enter amount (0 by default)...",
+        zeroBudgetText: "Current budget is <strong>0</strong> • Affordable shares: <strong>0</strong>; enter an amount to calculate.",
+        walletTitle: "Portfolio & Live Position Movement",
+        walletSub: "Starts from zero; sign in to keep your balance after closing Chrome or deposit via bank",
+        balanceLbl: "Wallet Cash Balance:",
+        guestBadge: "Guest Session (Sign In to Save)",
+        signedInBadge: "Saved Account: {email}",
+        bankPh: "Enter bank name...",
+        depositAmtPh: "Deposit amount...",
+        depositBtn: "Deposit via Bank",
+        bankNote: "Security note: Transfers are routed to your bank's portal so you enter credentials directly at your bank, and the bank sends deposit confirmation back—we never collect or store sensitive banking credentials.",
+        autoTradeBtn: "Trade on My Behalf (Smart Sim)",
+        autoTradeActiveBtn: "Stop Smart Auto-Trade",
+        sellAllBtn: "Sell All to Wallet",
+        noPositions: "No open positions yet; deposit via bank, buy a share, or turn on 'Trade on My Behalf'.",
+        sharesWord: "shares",
+        livePriceLbl: "Live:",
+        entryPriceLbl: "Avg Buy:",
+        sellBtn: "Sell to Wallet",
+        pauseBtn: "Pause Tick",
+        resumeBtn: "Resume Tick",
+        modalTitle: "BorsaPulse Account",
+        tabRegister: "Create BorsaPulse Password",
+        tabLogin: "Sign In Saved Account",
+        passHint: "Important: Create a new password specifically for BorsaPulse (do not enter your real email password). Your balance and positions stay saved under this email.",
+        emailLbl: "Email Address",
+        passLbl: "BorsaPulse Password",
+        saveLoginBtn: "Save & Sign In",
+        loginOnlyBtn: "Sign In",
+        logoutBtn: "Sign Out",
+        installModalTitle: "Install BorsaPulse as an App",
+        installHintText: "One-click installation activates automatically when hosted over HTTPS (such as GitHub Pages or Netlify) or in Chrome.",
+        invalidEmailErr: "Enter a valid email and a password of at least 4 characters.",
+        wrongPassErr: "Incorrect BorsaPulse password for this email.",
+        notFoundErr: "No saved account for this email yet; choose 'Create BorsaPulse Password' first.",
+        accountSavedMsg: "Signed in as {email}; your cash and positions remain saved across browser restarts.",
+        loggedOutMsg: "Signed out of saved account.",
+        enterBankAndAmtMsg: "Enter a bank name and a positive deposit amount.",
+        bankDepositedMsg: "Deposit confirmation received from \"{bank}\" for {amt}; your wallet balance is climbing.",
+        boughtMsg: "Bought 1 share of {ticker}; its simulated price is now moving below.",
+        lowBalMsg: "Insufficient cash balance for {ticker}; deposit via bank or sell a position to wallet first.",
+        soldMsg: "Sold {ticker} position and returned {amt} to your wallet cash.",
+        soldAllMsg: "Sold all open positions and returned {amt} to your wallet cash.",
+        noPositionsToSellMsg: "No open positions to sell back to the wallet.",
+        autoTradeOnMsg: "Enabled 'Trade on My Behalf'; prioritizes higher-score names and uses take-profit / stop-loss rules.",
+        autoTradeOffMsg: "Disabled 'Trade on My Behalf'.",
+        autoTradeNoCashMsg: "Not enough cash to start auto-trading; deposit via bank first.",
+        autoBuyLog: "Smart sim bought 1 share of {ticker} (score {score}%).",
+        autoSellLog: "Smart sim closed {ticker} ({pnl}) and returned {amt} to wallet.",
+        disclaimer: "Disclaimer: This page is an educational/simulated tool only—not a licensed broker or financial advice. Account saving is local in your browser, and trading simulation is illustrative only."
+      }
+    };
+
+    const state = {
+      lang: "ar",
+      currency: "USD",
+      customSymbol: "TRY",
+      customRate: 35.0,
+      budget: "",
+      calcTicker: "NVDA",
+      activeEmail: null,
+      demoCashUsd: 0.0,
+      displayedCashUsd: 0.0,
+      autoTrade: false,
+      positions: {},
+      fame: "all",
+      sector: "all",
+      sort: "upside",
+      lastAiQuery: "",
+      authMode: "register",
+      deferredPrompt: null,
+      isInstalled: false
+    };
+
+    let balanceAnimFrame = null;
+    const $ = (id) => document.getElementById(id);
+
+    // PWA Install Prompt Handling
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      state.deferredPrompt = e;
+      updateInstallButtons();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      state.deferredPrompt = null;
+      state.isInstalled = true;
+      updateInstallButtons();
+    });
+
+    function updateInstallButtons() {
+      const t = TEXT[state.lang];
+      const label = state.isInstalled ? t.installedBtn : t.installBtn;
+      $("welcomeInstallBtn").textContent = label;
+      $("topInstallBtn").textContent = label;
+    }
+
+    async function triggerInstallFlow() {
+      if (state.deferredPrompt) {
+        state.deferredPrompt.prompt();
+        const choice = await state.deferredPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          state.isInstalled = true;
+        }
+        state.deferredPrompt = null;
+        updateInstallButtons();
+      } else {
+        const t = TEXT[state.lang];
+        $("installModalTitle").textContent = t.installModalTitle;
+        $("installHintText").textContent = t.installHintText;
+        $("installModal").classList.add("open");
+      }
+    }
+
+    function loadAccountsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveAccountsMap(map) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      } catch {}
+    }
+
+    function persistCurrentAccountState() {
+      if (!state.activeEmail) return;
+      const map = loadAccountsMap();
+      if (!map[state.activeEmail]) return;
+      map[state.activeEmail].portfolio = {
+        demoCashUsd: state.demoCashUsd,
+        positions: state.positions,
+        currency: state.currency
+      };
+      saveAccountsMap(map);
+    }
+
+    function restoreSessionIfExists() {
+      const savedEmail = localStorage.getItem(SESSION_KEY);
+      if (!savedEmail) return;
+      const map = loadAccountsMap();
+      const acc = map[savedEmail];
+      if (!acc) return;
+      state.activeEmail = savedEmail;
+      if (acc.portfolio) {
+        state.demoCashUsd = Number(acc.portfolio.demoCashUsd) || 0;
+        state.displayedCashUsd = state.demoCashUsd;
+        state.positions = acc.portfolio.positions || {};
+        if (acc.portfolio.currency) {
+          state.currency = acc.portfolio.currency;
+          $("currencySelect").value = state.currency;
+          $("customRateBar").classList.toggle("active", state.currency === "CUSTOM");
+        }
+      }
+    }
+
+    function getCurrencyInfo() {
+      if (state.currency === "CUSTOM") {
+        const rate = parseFloat(state.customRate);
+        const sym = (state.customSymbol || "CUR").trim().toUpperCase();
+        return { rate: Number.isFinite(rate) && rate > 0 ? rate : 1, symbol: sym };
+      }
+      return RATES_FROM_USD[state.currency] || RATES_FROM_USD.USD;
+    }
+
+    function fmtPrice(usdVal) {
+      const info = getCurrencyInfo();
+      const converted = usdVal * info.rate;
+      const decimals = state.currency === "KWD" ? 3 : 2;
+      const num = Number(converted).toLocaleString("en-US", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return `${num} ${info.symbol}`;
+    }
+
+    function animateBalanceTo(targetUsd, instant = false) {
+      if (balanceAnimFrame) cancelAnimationFrame(balanceAnimFrame);
+      if (instant) {
+        state.displayedCashUsd = targetUsd;
+        $("demoBalanceVal").textContent = fmtPrice(state.displayedCashUsd);
+        return;
+      }
+
+      const startUsd = state.displayedCashUsd;
+      const diff = targetUsd - startUsd;
+      const duration = 650;
+      const startTime = performance.now();
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        state.displayedCashUsd = startUsd + diff * eased;
+        $("demoBalanceVal").textContent = fmtPrice(state.displayedCashUsd);
+        if (progress < 1) {
+          balanceAnimFrame = requestAnimationFrame(step);
+        } else {
+          state.displayedCashUsd = targetUsd;
+          $("demoBalanceVal").textContent = fmtPrice(targetUsd);
+        }
+      }
+
+      balanceAnimFrame = requestAnimationFrame(step);
+    }
+
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h);
+    }
+
+    function estimateStockOutlook(query) {
+      const clean = query.trim();
+      const lower = clean.toLowerCase();
+      const matched = STOCKS.find(
+        (s) =>
+          s.ticker.toLowerCase() === lower ||
+          s.nameAr.toLowerCase().includes(lower) ||
+          s.nameEn.toLowerCase().includes(lower)
+      );
+
+      if (matched) {
+        return {
+          title: `${matched.ticker} — ${state.lang === "ar" ? matched.nameAr : matched.nameEn}`,
+          fromCatalog: true,
+          score: matched.upsideScore,
+          priceUsd: matched.priceUsd,
+          targetUsd: matched.targetUsd,
+          note: state.lang === "ar" ? matched.reasonAr : matched.reasonEn
+        };
+      }
+
+      const h = hashString(lower);
+      const score = 42 + (h % 47);
+      const basePrice = 8 + ((h % 3400) / 10);
+      const deltaPct = score >= 68 ? (0.08 + ((h % 14) / 100)) : score >= 55 ? (0.02 + ((h % 6) / 100)) : -0.05;
+      const targetUsd = Math.max(1, basePrice * (1 + deltaPct));
+
+      const noteAr =
+        score >= 68
+          ? `تقدير استرشادي لـ «${clean}» يُظهر ميلاً إيجابياً متوسطاً بناءً على نموذج زخم تجريبي؛ يُنصح بمراجعة البيانات المالية الحقيقية قبل أي قرار.`
+          : score >= 55
+          ? `تقدير استرشادي لـ «${clean}» يُظهر حركة متوازنة مع حساسية للظروف العامة؛ راقب الأخبار والسيولة قبل اتخاذ قرار.`
+          : `تقدير استرشادي لـ «${clean}» يُظهر احتمالية تذبذب أو ضغط قصير الأجل في النموذج التجريبي؛ احذر من التسرع.`;
+
+      const noteEn =
+        score >= 68
+          ? `Heuristic estimate for "${clean}" leans moderately positive in this simulation; verify live fundamentals before acting.`
+          : score >= 55
+          ? `Heuristic estimate for "${clean}" points to balanced/mixed momentum; monitor news and volume carefully.`
+          : `Heuristic estimate for "${clean}" suggests near-term volatility or pullback pressure in this simulation.`;
+
+      return {
+        title: clean.toUpperCase(),
+        fromCatalog: false,
+        score,
+        priceUsd: basePrice,
+        targetUsd,
+        note: state.lang === "ar" ? noteAr : noteEn
+      };
+    }
+
+    function renderAiResult(query) {
+      if (!query) return;
+      const t = TEXT[state.lang];
+      const out = estimateStockOutlook(query);
+
+      $("aiResult").classList.add("visible");
+      $("aiOutTitle").textContent = out.title;
+      $("aiOutSource").textContent = out.fromCatalog ? t.fromCatalog : t.fromEstimator;
+      $("aiOutProb").textContent = `${out.score}%`;
+      $("aiOutProb").className = out.score >= 65 ? "green-txt" : out.score >= 52 ? "amber-txt" : "rose-txt";
+      $("aiOutPrice").textContent = fmtPrice(out.priceUsd);
+      $("aiOutTarget").textContent = fmtPrice(out.targetUsd);
+      $("aiOutNote").textContent = out.note;
+
+      const pill = $("aiOutDirection");
+      pill.classList.remove("dir-up", "dir-mid", "dir-down");
+      if (out.score >= 65) {
+        pill.textContent = t.dirUp;
+        pill.classList.add("dir-up");
+      } else if (out.score >= 52) {
+        pill.textContent = t.dirMid;
+        pill.classList.add("dir-mid");
+      } else {
+        pill.textContent = t.dirDown;
+        pill.classList.add("dir-down");
+      }
+    }
+
+    function populateCalcSelect() {
+      const sel = $("calcStockSelect");
+      const current = state.calcTicker;
+      sel.innerHTML = "";
+      STOCKS.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.ticker;
+        opt.textContent = `${s.ticker} — ${state.lang === "ar" ? s.nameAr : s.nameEn}`;
+        if (s.ticker === current) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderQtyCalc() {
+      const t = TEXT[state.lang];
+      const info = getCurrencyInfo();
+      const amountInSelected = parseFloat(state.budget);
+      const stock = STOCKS.find((s) => s.ticker === state.calcTicker) || STOCKS[0];
+      const priceInSelected = stock.priceUsd * info.rate;
+
+      if (!Number.isFinite(amountInSelected) || amountInSelected <= 0) {
+        $("qtyResultBox").innerHTML = t.zeroBudgetText;
+        return;
+      }
+
+      const shares = Math.floor(amountInSelected / priceInSelected);
+      const costInSelected = shares * priceInSelected;
+
+      if (state.lang === "ar") {
+        $("qtyResultBox").innerHTML =
+          `سعر السهم التقديري: <strong>${fmtPrice(stock.priceUsd)}</strong> • يمكنك شراء حوالي <strong class="green-txt">${shares}</strong> ${t.sharesWord} (بتكلفة تقديرية <strong>${costInSelected.toFixed(2)} ${info.symbol}</strong>).`;
+      } else {
+        $("qtyResultBox").innerHTML =
+          `Est. share price: <strong>${fmtPrice(stock.priceUsd)}</strong> • Estimated affordability: <strong class="green-txt">${shares}</strong> ${t.sharesWord} (est. cost <strong>${costInSelected.toFixed(2)} ${info.symbol}</strong>).`;
+      }
+    }
+
+    function buyOneShare(ticker) {
+      const t = TEXT[state.lang];
+      const s = STOCKS.find((item) => item.ticker === ticker);
+      if (!s) return false;
+      if (state.demoCashUsd < s.priceUsd) {
+        $("actionStatus").textContent = t.lowBalMsg.replace("{ticker}", ticker);
+        return false;
+      }
+
+      state.demoCashUsd -= s.priceUsd;
+      if (!state.positions[ticker]) {
+        state.positions[ticker] = {
+          qty: 1,
+          avgPriceUsd: s.priceUsd,
+          currentPriceUsd: s.priceUsd,
+          active: true
+        };
+      } else {
+        const p = state.positions[ticker];
+        const totalCost = p.avgPriceUsd * p.qty + s.priceUsd;
+        p.qty += 1;
+        p.avgPriceUsd = totalCost / p.qty;
+        p.active = true;
+      }
+      persistCurrentAccountState();
+      return true;
+    }
+
+    function sellPositionToWallet(ticker, animateCash = true, customStatus = null) {
+      const t = TEXT[state.lang];
+      const p = state.positions[ticker];
+      if (!p || p.qty <= 0) return 0;
+      const returnUsd = p.currentPriceUsd * p.qty;
+      delete state.positions[ticker];
+      state.demoCashUsd += returnUsd;
+      persistCurrentAccountState();
+      if (animateCash) {
+        $("actionStatus").textContent =
+          customStatus ||
+          t.soldMsg.replace("{ticker}", ticker).replace("{amt}", fmtPrice(returnUsd));
+        renderPositions(false);
+      }
+      return returnUsd;
+    }
+
+    function renderPositions(instantCash = true) {
+      const t = TEXT[state.lang];
+      animateBalanceTo(state.demoCashUsd, instantCash);
+      $("autoTradeBtn").textContent = state.autoTrade ? t.autoTradeActiveBtn : t.autoTradeBtn;
+      $("autoTradeBtn").classList.toggle("active-mode", state.autoTrade);
+      $("activeAccountBadge").textContent = state.activeEmail
+        ? t.signedInBadge.replace("{email}", state.activeEmail)
+        : t.guestBadge;
+
+      const list = $("positionsList");
+      list.innerHTML = "";
+      const entries = Object.entries(state.positions).filter(([, p]) => p && p.qty > 0);
+
+      if (entries.length === 0) {
+        list.innerHTML = `<div style="font-size: 0.88rem; color: var(--dim);">${t.noPositions}</div>`;
+        return;
+      }
+
+      entries.forEach(([ticker, p]) => {
+        const totalValueUsd = p.currentPriceUsd * p.qty;
+        const pnlPct = ((p.currentPriceUsd - p.avgPriceUsd) / p.avgPriceUsd) * 100;
+        const sign = pnlPct >= 0 ? "+" : "";
+        const pnlClass = pnlPct >= 0 ? "green-txt" : "rose-txt";
+
+        const card = document.createElement("div");
+        card.className = "position-card";
+        card.innerHTML = `
+          <div>
+            <div class="pos-title">${ticker} • ${p.qty} ${t.sharesWord} <span class="${pnlClass}" style="font-size: 0.88rem;">(${sign}${pnlPct.toFixed(2)}%)</span></div>
+            <div class="pos-meta">${t.livePriceLbl} <strong>${fmtPrice(p.currentPriceUsd)}</strong> • ${t.entryPriceLbl} ${fmtPrice(p.avgPriceUsd)}</div>
+          </div>
+          <div class="pos-right">
+            <span class="pos-value gold-txt">${fmtPrice(totalValueUsd)}</span>
+            <button type="button" class="btn-secondary" data-toggle-pos="${ticker}">${p.active ? t.pauseBtn : t.resumeBtn}</button>
+            <button type="button" class="sell-btn" data-sell-pos="${ticker}">${t.sellBtn}</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll("button[data-toggle-pos]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ticker = btn.getAttribute("data-toggle-pos");
+          if (state.positions[ticker]) {
+            state.positions[ticker].active = !state.positions[ticker].active;
+            persistCurrentAccountState();
+            renderPositions(true);
+          }
+        });
+      });
+
+      list.querySelectorAll("button[data-sell-pos]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ticker = btn.getAttribute("data-sell-pos");
+          sellPositionToWallet(ticker, true);
+        });
+      });
+    }
+
+    // Smarter simulated market tick + disciplined auto-trade rules
+    setInterval(() => {
+      const t = TEXT[state.lang];
+      let changed = false;
+
+      Object.entries(state.positions).forEach(([ticker, p]) => {
+        if (p && p.qty > 0 && p.active) {
+          const stockInfo = STOCKS.find((s) => s.ticker === ticker);
+          const trendBias = stockInfo && stockInfo.upsideScore >= 80 ? 0.008 : 0.002;
+          const swing = (Math.random() - 0.46) * 0.028 + trendBias;
+          p.currentPriceUsd = Math.max(0.5, p.currentPriceUsd * (1 + swing));
+          changed = true;
+        }
+      });
+
+      if (state.autoTrade) {
+        Object.entries(state.positions).forEach(([ticker, p]) => {
+          if (p && p.qty > 0) {
+            const pnlPct = ((p.currentPriceUsd - p.avgPriceUsd) / p.avgPriceUsd) * 100;
+            if (pnlPct >= 3.5 || pnlPct <= -2.2) {
+              const returnUsd = p.currentPriceUsd * p.qty;
+              const sign = pnlPct >= 0 ? "+" : "";
+              sellPositionToWallet(
+                ticker,
+                false,
+                t.autoSellLog
+                  .replace("{ticker}", ticker)
+                  .replace("{pnl}", `${sign}${pnlPct.toFixed(1)}%`)
+                  .replace("{amt}", fmtPrice(returnUsd))
+              );
+              changed = true;
+            }
+          }
+        });
+
+        const rankedAffordable = [...STOCKS]
+          .sort((a, b) => b.upsideScore - a.upsideScore)
+          .filter((s) => s.priceUsd <= state.demoCashUsd * 0.65 && !state.positions[s.ticker]);
+
+        if (rankedAffordable.length > 0 && Object.keys(state.positions).length < 3) {
+          const pick = rankedAffordable[0];
+          if (buyOneShare(pick.ticker)) {
+            $("actionStatus").textContent = t.autoBuyLog
+              .replace("{ticker}", pick.ticker)
+              .replace("{score}", pick.upsideScore);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        persistCurrentAccountState();
+        if ($("mainApp").classList.contains("visible")) {
+          renderPositions(false);
+        }
+      }
+    }, 1800);
+
+    function openAuthModal(mode = null) {
+      if (mode) state.authMode = mode;
+      const t = TEXT[state.lang];
+      $("authModalTitle").textContent = t.modalTitle;
+      $("tabRegister").textContent = t.tabRegister;
+      $("tabLogin").textContent = t.tabLogin;
+      $("passHintBox").textContent = t.passHint;
+      $("authEmailLbl").textContent = t.emailLbl;
+      $("authPassLbl").textContent = t.passLbl;
+      $("logoutBtn").textContent = t.logoutBtn;
+      $("authError").textContent = "";
+
+      $("tabRegister").classList.toggle("active", state.authMode === "register");
+      $("tabLogin").classList.toggle("active", state.authMode === "login");
+      $("authSubmitBtn").textContent = state.authMode === "register" ? t.saveLoginBtn : t.loginOnlyBtn;
+      $("logoutBtn").style.display = state.activeEmail ? "inline-block" : "none";
+      if (state.activeEmail) $("authEmail").value = state.activeEmail;
+
+      $("authModal").classList.add("open");
+    }
+
+    function closeAuthModal() {
+      $("authModal").classList.remove("open");
+    }
+
+    function applyLang() {
+      const t = TEXT[state.lang];
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === "ar" ? "rtl" : "ltr";
+      document.body.lang = state.lang;
+      document.body.dir = state.lang === "ar" ? "rtl" : "ltr";
+
+      $("welcomeBadge").textContent = t.welcomeBadge;
+      $("welcomeHeading").innerHTML = t.welcomeHeading;
+      $("welcomeDesc").textContent = t.welcomeDesc;
+      $("enterAppBtn").textContent = t.enterBtn;
+      $("welcomeFooter").textContent = t.welcomeFooter;
+      $("welcomeSignInBtn").textContent = t.authBtn;
+      $("signInTopBtn").textContent = t.authBtn;
+      $("welcomeLangBtn").textContent = t.langBtn;
+      updateInstallButtons();
+
+      $("appTitle").textContent = t.appTitle;
+      $("appSub").textContent = t.appSub;
+      $("jumpToolsBtn").textContent = t.jumpToolsBtn;
+      $("langBtn").textContent = t.langBtn;
+      $("customCodeLbl").textContent = t.customCodeLbl;
+      $("customRateLbl").textContent = t.customRateLbl;
+
+      $("fameLbl").textContent = t.fameLbl;
+      $("fameAll").textContent = t.fameAll;
+      $("fameFamous").textContent = t.fameFamous;
+      $("fameHidden").textContent = t.fameHidden;
+
+      $("sectorLbl").textContent = t.sectorLbl;
+      $("secAll").textContent = t.secAll;
+      $("secTech").textContent = t.secTech;
+      $("secEnergy").textContent = t.secEnergy;
+      $("secHealth").textContent = t.secHealth;
+      $("secInd").textContent = t.secInd;
+
+      $("sortLbl").textContent = t.sortLbl;
+      $("sortUpside").textContent = t.sortUpside;
+      $("sortCheapest").textContent = t.sortCheapest;
+      $("sortHighest").textContent = t.sortHighest;
+
+      $("pillAll").textContent = t.pillAll;
+      $("pillFamousUp").textContent = t.pillFamousUp;
+      $("pillHiddenUp").textContent = t.pillHiddenUp;
+      $("pillCheap").textContent = t.pillCheap;
+      $("pillHigh").textContent = t.pillHigh;
+
+      $("gridTitle").textContent = t.gridTitle;
+      $("gridSub").textContent = t.gridSub;
+
+      $("aiTitle").textContent = t.aiTitle;
+      $("aiSub").textContent = t.aiSub;
+      $("aiStockInput").placeholder = t.aiPlaceholder;
+      $("aiSubmitBtn").textContent = t.aiBtn;
+      $("aiLblProb").textContent = t.aiLblProb;
+      $("aiLblEstPrice").textContent = t.aiLblEstPrice;
+      $("aiLblTarget").textContent = t.aiLblTarget;
+
+      $("qtyTitle").textContent = t.qtyTitle;
+      $("qtySub").textContent = t.qtySub;
+      $("budgetInput").placeholder = t.budgetPh;
+
+      $("walletTitle").textContent = t.walletTitle;
+      $("walletSub").textContent = t.walletSub;
+      $("balanceLbl").textContent = t.balanceLbl;
+      $("bankNameInput").placeholder = t.bankPh;
+      $("depositAmountInput").placeholder = t.depositAmtPh;
+      $("depositBtn").textContent = t.depositBtn;
+      $("bankSecurityNote").textContent = t.bankNote;
+      $("sellAllBtn").textContent = t.sellAllBtn;
+
+      $("disclaimerBox").textContent = t.disclaimer;
+      populateCalcSelect();
+    }
+
+    function renderGrid() {
+      const t = TEXT[state.lang];
+
+      let list = STOCKS.filter((s) => {
+        if (state.fame !== "all" && s.fame !== state.fame) return false;
+        if (state.sector !== "all" && s.sector !== state.sector) return false;
+        return true;
+      });
+
+      if (state.sort === "upside") {
+        list.sort((a, b) => b.upsideScore - a.upsideScore);
+      } else if (state.sort === "cheapest") {
+        list.sort((a, b) => a.priceUsd - b.priceUsd);
+      } else if (state.sort === "highest") {
+        list.sort((a, b) => b.priceUsd - a.priceUsd);
+      }
+
+      const grid = $("stocksGrid");
+      grid.innerHTML = "";
+
+      list.forEach((s) => {
+        const card = document.createElement("article");
+        card.className = "stock-card";
+
+        const isFamous = s.fame === "famous";
+        const badgeClass = isFamous ? "pop-famous" : "pop-hidden";
+        const badgeText = isFamous ? t.famousBadge : t.hiddenBadge;
+        const nameText = state.lang === "ar" ? s.nameAr : s.nameEn;
+        const sectorText = state.lang === "ar" ? s.sectorAr : s.sectorEn;
+        const reasonText = state.lang === "ar" ? s.reasonAr : s.reasonEn;
+
+        card.innerHTML = `
+          <div>
+            <div class="card-badges">
+              <span class="ticker">${s.ticker}</span>
+              <span class="pop-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="stock-name">${nameText}</div>
+            <div class="stock-sector">${sectorText}</div>
+          </div>
+
+          <div class="price-panel">
+            <div class="current-price">${fmtPrice(s.priceUsd)}</div>
+            <div class="target-price">${t.targetLbl} ${fmtPrice(s.targetUsd)}</div>
+          </div>
+
+          <div>
+            <div class="score-row">
+              <span>${t.scoreLbl}</span>
+              <span class="green-txt">${s.upsideScore}%</span>
+            </div>
+            <div class="meter">
+              <div class="meter-fill" style="width: ${s.upsideScore}%;"></div>
+            </div>
+          </div>
+
+          <div class="reason">${reasonText}</div>
+
+          <button type="button" class="buy-btn" data-buy="${s.ticker}">${t.buyBtn}</button>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll("button[data-buy]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ticker = btn.getAttribute("data-buy");
+          if (buyOneShare(ticker)) {
+            $("actionStatus").textContent = t.boughtMsg.replace("{ticker}", ticker);
+            renderPositions(false);
+          }
+        });
+      });
+    }
+
+    function refresh() {
+      renderQtyCalc();
+      renderPositions(true);
+      renderGrid();
+      if (state.lastAiQuery) renderAiResult(state.lastAiQuery);
+    }
+
+    function toggleLanguage() {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      applyLang();
+      refresh();
+    }
+
+    $("enterAppBtn").addEventListener("click", () => {
+      $("welcomeScreen").classList.add("hidden");
+      $("mainApp").classList.add("visible");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    $("jumpToolsBtn").addEventListener("click", () => {
+      $("lowerToolsSection").scrollIntoView({ behavior: "smooth" });
+    });
+
+    $("welcomeInstallBtn").addEventListener("click", triggerInstallFlow);
+    $("topInstallBtn").addEventListener("click", triggerInstallFlow);
+    $("closeInstallModal").addEventListener("click", () => $("installModal").classList.remove("open"));
+    $("installModal").addEventListener("click", (e) => {
+      if (e.target === $("installModal")) $("installModal").classList.remove("open");
+    });
+
+    $("welcomeSignInBtn").addEventListener("click", () => openAuthModal("register"));
+    $("signInTopBtn").addEventListener("click", () => openAuthModal(state.activeEmail ? "login" : "register"));
+    $("closeAuthModal").addEventListener("click", closeAuthModal);
+
+    $("authModal").addEventListener("click", (e) => {
+      if (e.target === $("authModal")) closeAuthModal();
+    });
+
+    $("tabRegister").addEventListener("click", () => openAuthModal("register"));
+    $("tabLogin").addEventListener("click", () => openAuthModal("login"));
+
+    $("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const t = TEXT[state.lang];
+      const email = $("authEmail").value.trim().toLowerCase();
+      const pass = $("authPassword").value;
+
+      if (!email || !email.includes("@") || pass.length < 4) {
+        $("authError").textContent = t.invalidEmailErr;
+        return;
+      }
+
+      const map = loadAccountsMap();
+
+      if (state.authMode === "register") {
+        if (map[email] && map[email].password !== pass) {
+          $("authError").textContent = t.wrongPassErr;
+          return;
+        }
+        if (!map[email]) {
+          map[email] = {
+            password: pass,
+            portfolio: {
+              demoCashUsd: state.demoCashUsd,
+              positions: state.positions,
+              currency: state.currency
+            }
+          };
+        } else {
+          map[email].password = pass;
+          if (map[email].portfolio) {
+            state.demoCashUsd = Number(map[email].portfolio.demoCashUsd) || 0;
+            state.positions = map[email].portfolio.positions || {};
+          }
+        }
+        saveAccountsMap(map);
+        localStorage.setItem(SESSION_KEY, email);
+        state.activeEmail = email;
+        closeAuthModal();
+        $("actionStatus").textContent = t.accountSavedMsg.replace("{email}", email);
+        renderPositions(true);
+      } else {
+        if (!map[email]) {
+          $("authError").textContent = t.notFoundErr;
+          return;
+        }
+        if (map[email].password !== pass) {
+          $("authError").textContent = t.wrongPassErr;
+          return;
+        }
+        localStorage.setItem(SESSION_KEY, email);
+        state.activeEmail = email;
+        if (map[email].portfolio) {
+          state.demoCashUsd = Number(map[email].portfolio.demoCashUsd) || 0;
+          state.displayedCashUsd = state.demoCashUsd;
+          state.positions = map[email].portfolio.positions || {};
+          if (map[email].portfolio.currency) {
+            state.currency = map[email].portfolio.currency;
+            $("currencySelect").value = state.currency;
+          }
+        }
+        closeAuthModal();
+        $("actionStatus").textContent = t.accountSavedMsg.replace("{email}", email);
+        refresh();
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => {
+      const t = TEXT[state.lang];
+      persistCurrentAccountState();
+      localStorage.removeItem(SESSION_KEY);
+      state.activeEmail = null;
+      state.autoTrade = false;
+      closeAuthModal();
+      $("actionStatus").textContent = t.loggedOutMsg;
+      renderPositions(true);
+    });
+
+    $("welcomeLangBtn").addEventListener("click", toggleLanguage);
+    $("langBtn").addEventListener("click", toggleLanguage);
+
+    $("bankDepositForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const t = TEXT[state.lang];
+      const bank = $("bankNameInput").value.trim();
+      const amtSelected = parseFloat($("depositAmountInput").value);
+      if (!bank || !Number.isFinite(amtSelected) || amtSelected <= 0) {
+        $("actionStatus").textContent = t.enterBankAndAmtMsg;
+        return;
+      }
+      const info = getCurrencyInfo();
+      const usdAdd = amtSelected / info.rate;
+      state.demoCashUsd += usdAdd;
+      persistCurrentAccountState();
+      $("actionStatus").textContent = t.bankDepositedMsg
+        .replace("{bank}", bank)
+        .replace("{amt}", fmtPrice(usdAdd));
+      $("depositAmountInput").value = "";
+      renderPositions(false);
+    });
+
+    $("autoTradeBtn").addEventListener("click", () => {
+      const t = TEXT[state.lang];
+      if (!state.autoTrade && state.demoCashUsd <= 0 && Object.keys(state.positions).length === 0) {
+        $("actionStatus").textContent = t.autoTradeNoCashMsg;
+        return;
+      }
+      state.autoTrade = !state.autoTrade;
+      $("autoTradeBtn").textContent = state.autoTrade ? t.autoTradeActiveBtn : t.autoTradeBtn;
+      $("autoTradeBtn").classList.toggle("active-mode", state.autoTrade);
+      $("actionStatus").textContent = state.autoTrade ? t.autoTradeOnMsg : t.autoTradeOffMsg;
+    });
+
+    $("sellAllBtn").addEventListener("click", () => {
+      const t = TEXT[state.lang];
+      const tickers = Object.keys(state.positions);
+      if (tickers.length === 0) {
+        $("actionStatus").textContent = t.noPositionsToSellMsg;
+        return;
+      }
+      let totalReturnedUsd = 0;
+      tickers.forEach((ticker) => {
+        totalReturnedUsd += sellPositionToWallet(ticker, false);
+      });
+      $("actionStatus").textContent = t.soldAllMsg.replace("{amt}", fmtPrice(totalReturnedUsd));
+      renderPositions(false);
+    });
+
+    $("budgetInput").addEventListener("input", (e) => {
+      state.budget = e.target.value;
+      renderQtyCalc();
+    });
+
+    $("calcStockSelect").addEventListener("change", (e) => {
+      state.calcTicker = e.target.value;
+      renderQtyCalc();
+    });
+
+    $("aiForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = $("aiStockInput").value.trim();
+      if (!q) return;
+      state.lastAiQuery = q;
+      renderAiResult(q);
+    });
+
+    $("currencySelect").addEventListener("change", (e) => {
+      state.currency = e.target.value;
+      $("customRateBar").classList.toggle("active", state.currency === "CUSTOM");
+      persistCurrentAccountState();
+      refresh();
+    });
+
+    $("customSymbol").addEventListener("input", (e) => {
+      state.customSymbol = e.target.value;
+      refresh();
+    });
+
+    $("customRate").addEventListener("input", (e) => {
+      state.customRate = e.target.value;
+      refresh();
+    });
+
+    $("fameFilter").addEventListener("change", (e) => {
+      state.fame = e.target.value;
+      renderGrid();
+    });
+
+    $("sectorFilter").addEventListener("change", (e) => {
+      state.sector = e.target.value;
+      renderGrid();
+    });
+
+    $("sortSelect").addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      renderGrid();
+    });
+
+    document.querySelectorAll(".pill[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill[data-preset]").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        const preset = btn.getAttribute("data-preset");
+
+        if (preset === "all") {
+          state.fame = "all";
+          state.sort = "upside";
+        } else if (preset === "famous-upside") {
+          state.fame = "famous";
+          state.sort = "upside";
+        } else if (preset === "hidden-upside") {
+          state.fame = "hidden";
+          state.sort = "upside";
+        } else if (preset === "cheapest") {
+          state.fame = "all";
+          state.sort = "cheapest";
+        } else if (preset === "highest") {
+          state.fame = "all";
+          state.sort = "highest";
+        }
+
+        $("fameFilter").value = state.fame;
+        $("sortSelect").value = state.sort;
+        renderGrid();
+      });
+    });
+
+    restoreSessionIfExists();
+    applyLang();
+    refresh();
+  </script>
+</body>
+</html>
